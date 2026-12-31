@@ -1,0 +1,11 @@
+deepeval
+langchain
+langchain-openai
+langchain-anthropic
+langchain-ollama
+langchain-google-genai
+langgraph
+langchain-core
+openai
+python-dotenv
+langchain-mcp-adapters
