@@ -5,10 +5,10 @@ A customer-support agent that answers questions by retrieving from a small
 in-memory policy knowledge base instead of calling fixed lookup functions.
 
 Architecture:
-  - Knowledge base: 9 policy documents stored as embeddings (OpenAI)
+  - Knowledge base: 9 policy documents stored as embeddings (Gemini)
   - Vector store: langchain_core InMemoryVectorStore (no external DB needed)
   - Tool: search_policies(query) — semantic search, returns top-3 chunks
-  - LLM: GPT-4o (same as agent_plain.py, just with retrieval instead of hard-coded data)
+  - LLM: Gemini (gemini-3.5-flash-lite), with retrieval instead of hard-coded data
   - Instrumentation: DeepEval CallbackHandler + @observe, same 4-line pattern
 
 What's new vs agent_instrumented.py:
@@ -23,9 +23,7 @@ load_dotenv()
 
 from langchain_core.tools import tool
 from langchain_core.vectorstores import InMemoryVectorStore
-from langchain_ollama import ChatOllama
-from langchain_google_genai import ChatGoogleGenerativeAI
-from langchain_openai import OpenAIEmbeddings
+from langchain_google_genai import ChatGoogleGenerativeAI, GoogleGenerativeAIEmbeddings
 from langchain.agents import create_agent
 
 from deepeval.integrations.langchain import CallbackHandler
@@ -78,7 +76,7 @@ POLICY_DOCS = [
 # ---------------------------------------------------------------------------
 # Build the vector store once at import time.
 # ---------------------------------------------------------------------------
-embeddings = OpenAIEmbeddings(model="text-embedding-3-small")
+embeddings = GoogleGenerativeAIEmbeddings(model="models/gemini-embedding-001")
 vector_store = InMemoryVectorStore(embedding=embeddings)
 vector_store.add_texts(POLICY_DOCS)
 
@@ -104,8 +102,7 @@ def search_policies(query: str) -> str:
 # ---------------------------------------------------------------------------
 # Agent
 # ---------------------------------------------------------------------------
-# llm = ChatOllama(model="qwen3.5:0.8b", temperature=0, reasoning=False)
-llm = ChatGoogleGenerativeAI(model="gemini-3.5-flash-lite", temperature=0)
+llm = ChatGoogleGenerativeAI(model="gemini-3.5-flash-lite")
 
 agent = create_agent(
     model=llm,
@@ -133,7 +130,7 @@ def rag_support_agent(user_input: str) -> str:
         {"messages": [{"role": "user", "content": user_input}]},
         config={"callbacks": [deepeval_callback]},
     )
-    reply = result["messages"][-1].content
+    reply = result["messages"][-1].text
 
     # Set clean reply string and retrieved chunks on the trace.
     update_current_trace(
